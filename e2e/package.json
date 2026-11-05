@@ -1,0 +1,12 @@
+{
+    "name": "mapstore2-georchestra-e2e",
+    "private": true,
+    "type": "module",
+    "description": "MapStore E2E suites run against mapstore2-georchestra, plus the geOrchestra specific tests",
+    "scripts": {
+        "test": "playwright test"
+    },
+    "devDependencies": {
+        "@playwright/test": "1.64.1"
+    }
+}

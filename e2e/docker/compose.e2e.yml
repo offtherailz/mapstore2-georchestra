@@ -1,0 +1,52 @@
+# E2E stack: the georchestra/docker composition (database, ldap) with the MapStore image
+# built from this branch, plus a disposable GeoServer and PostGIS for the test data.
+#
+#   E2E_DIR=$PWD/e2e E2E_LOCAL_CONFIG=... docker compose -p georpr825 \
+#     -f <georchestra/docker>/docker-compose.yml -f e2e/docker/compose.e2e.yml \
+#     up -d database ldap mapstore e2e-postgis e2e-geoserver
+#
+# MapStore and GeoServer listen only on 127.0.0.1. The tests reach MapStore through
+# gateway-stub.mjs, which adds the identity headers of the geOrchestra gateway.
+services:
+  mapstore:
+    image: georchestra/mapstore:pr825-local
+    ports:
+      - "127.0.0.1:8280:8080"
+    environment:
+      - JAVA_OPTS=-Xms512m -Xmx1g -Dgeorchestra.datadir=/etc/georchestra -Dgeorchestra.extensions=/mnt/mapstore_extensions -DPRINT_BASE_URL=pdf
+    volumes:
+      - ${E2E_LOCAL_CONFIG:?path of the localConfig.json used by the tests}:/etc/georchestra/mapstore/configs/localConfig.json:ro
+
+  # Test data, published by seed-geoserver.sh as the e2e:* layers. The seed script
+  # reaches it as "postgres", hence the network alias.
+  e2e-postgis:
+    image: geosolutions-mapstore/postgis:latest
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: geostore
+    volumes:
+      - ${E2E_DIR:?path of the e2e folder}/docker/02-init-gisdata.sh:/docker-entrypoint-initdb.d/02-init-gisdata.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+    networks:
+      default:
+        aliases:
+          - postgres
+
+  e2e-geoserver:
+    image: docker.osgeo.org/geoserver:2.27.2
+    depends_on:
+      e2e-postgis:
+        condition: service_healthy
+    environment:
+      GEOSERVER_ADMIN_USER: admin
+      GEOSERVER_ADMIN_PASSWORD: geoserver
+      SKIP_DEMO_DATA: "true"
+      CORS_ENABLED: "true"
+      INSTALL_EXTENSIONS: "true"
+      STABLE_EXTENSIONS: "wps,csw,querylayer,wmts-multi-dimensional,sldservice"
+    ports:
+      - "127.0.0.1:8082:8080"
