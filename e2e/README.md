@@ -66,3 +66,14 @@ python3 scripts/c169-report.py <plan.md> reports/results.json reports/c169.md re
 
 `DEFAULT_USER=admin PORT=8282 node gateway-stub.mjs` gives a second entry point where every
 request is made as the administrator, to browse the stack by hand.
+
+## Watching the tests
+
+`playwright.demo.config.js` runs the same suites in a visible browser, slowed down
+(`slowMo` 500 ms, window 1280x1000). With `--ui` the Playwright interface opens too: pick
+the tests on the left and turn on "Show browser" in the settings to see the browser window.
+
+```bash
+npx playwright test -c playwright.demo.config.js --ui
+npx playwright test -c playwright.demo.config.js tests/maps.spec.js tests/timeline.spec.js
+```
