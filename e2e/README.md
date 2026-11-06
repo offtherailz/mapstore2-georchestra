@@ -77,3 +77,27 @@ the tests on the left and turn on "Show browser" in the settings to see the brow
 npx playwright test -c playwright.demo.config.js --ui
 npx playwright test -c playwright.demo.config.js tests/maps.spec.js tests/timeline.spec.js
 ```
+
+## Without the gateway stub (real gateway, e.g. a development instance)
+
+With `E2E_AUTH_MODE=gateway` the tests sign in through the real geOrchestra gateway: the
+login form (`<origin>/login`, LDAP users) creates a session for each user, saved once per run
+in `reports/.auth/` and used by the browser pages and the API clients. No stub is needed.
+
+```bash
+cp .env.gateway.example .env.dev.local      # fill BASE_URL, users and passwords
+set -a; . ./.env.dev.local; set +a
+npx playwright test tests/maps.spec.js tests/dashboard.spec.js
+```
+
+On a shared instance:
+
+- the tests create resources named `E2E_*` and delete them at the end; the global setup also
+  deletes the `E2E_*` resources left by an interrupted run, and nothing else;
+- the users need the `MAPSTORE_ADMIN` role (administrator) and a standard role;
+- the suites that need the test layers (`geoserverIntegration`, `geoserverDb`) run only if the
+  `e2e:*` layers are published on the GeoServer of the instance (`docker/seed-geoserver.sh`);
+  otherwise leave those features out of `E2E_FEATURES`.
+
+Locally, `docker/compose.gateway.yml` exposes the gateway of the composition on
+`127.0.0.1:8090` to try this mode.

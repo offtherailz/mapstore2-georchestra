@@ -7,6 +7,7 @@
 
 import { request } from '@playwright/test';
 import { config } from '../config.js';
+import { isGatewayMode, gatewayState } from '../helpers/gateway.js';
 
 /** Prefix of the extensions installed by the suites; plugin names allow no separator. */
 const EXTENSION_PREFIX = 'E2E';
@@ -16,11 +17,10 @@ function baseUrl() {
 }
 
 async function createExtensionsClient() {
-    const context = await request.newContext({
-        baseURL: baseUrl(),
-        // geOrchestra: the identity goes through gateway-stub.mjs, see helpers/auth.js
-        extraHTTPHeaders: { 'x-e2e-user': 'admin' }
-    });
+    // geOrchestra: the identity goes through the gateway, see helpers/auth.js
+    const context = isGatewayMode()
+        ? await request.newContext({ baseURL: baseUrl(), storageState: await gatewayState(), ignoreHTTPSErrors: true })
+        : await request.newContext({ baseURL: baseUrl(), extraHTTPHeaders: { 'x-e2e-user': 'admin' } });
 
     /** @returns {Promise<string[]>} names of the installed extensions */
     async function list() {

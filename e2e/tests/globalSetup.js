@@ -16,6 +16,7 @@
 import { createGeoStoreClient, FIXTURE_PREFIX } from './api/geostore.js';
 import { createExtensionsClient } from './api/extensions.js';
 import { config } from './config.js';
+import { clearGatewayStates } from './helpers/gateway.js';
 
 /**
  * @returns {Promise<{status: number, id?: number}>} status of the details request
@@ -136,6 +137,8 @@ async function cleanExtensions() {
 }
 
 async function globalSetup() {
+    // gateway mode: sessions are created again at every run
+    clearGatewayStates();
     await checkAdministrator();
     await cleanFixtures();
     await cleanExtensions();

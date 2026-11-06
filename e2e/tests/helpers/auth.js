@@ -10,10 +10,16 @@
  * Signing in means sending x-e2e-user on every request to the MapStore origin and
  * reloading; signing out means removing it. The exported functions keep the signatures of
  * the MapStore helpers, so the specs are unchanged.
+ *
+ * With E2E_AUTH_MODE=gateway the tests use the real gateway instead (e.g. a development
+ * instance): signing in loads the session cookies created by the gateway login form, see
+ * gateway.js.
  */
 import { expect } from '@playwright/test';
+import fs from 'node:fs';
 import { config } from '../config.js';
 import { openAppTarget } from './navigation.js';
+import { isGatewayMode, gatewayState, logoutUrl } from './gateway.js';
 
 const identities = new WeakMap();
 const routed = new WeakSet();
@@ -46,6 +52,12 @@ async function setIdentity(page, identity) {
 }
 
 async function isSignedIn(page) {
+    if (isGatewayMode()) {
+        const response = await page.request.get(`${config.baseURL}rest/geostore/users/user/details`, {
+            headers: { Accept: 'application/json' }
+        });
+        return response.ok();
+    }
     const value = identities.get(page);
     if (!value) {
         return false;
@@ -66,6 +78,16 @@ async function waitForHome(page) {
 }
 
 async function login(page, username = config.adminUser) {
+    if (isGatewayMode()) {
+        const state = JSON.parse(fs.readFileSync(await gatewayState(username), 'utf8'));
+        await page.context().clearCookies();
+        await page.context().addCookies(state.cookies);
+        identities.set(page, username);
+        await openAppTarget(page, '#/');
+        await expect.poll(() => isSignedIn(page), { timeout: 15000 }).toBe(true);
+        await waitForHome(page);
+        return;
+    }
     await setIdentity(page, identityFor(username));
     await openAppTarget(page, '#/');
     await expect.poll(() => isSignedIn(page), { timeout: 15000 }).toBe(true);
@@ -73,6 +95,14 @@ async function login(page, username = config.adminUser) {
 }
 
 async function logout(page) {
+    if (isGatewayMode()) {
+        await page.goto(logoutUrl());
+        await page.context().clearCookies();
+        identities.set(page, null);
+        await openAppTarget(page, '#/');
+        await waitForHome(page);
+        return;
+    }
     await setIdentity(page, null);
     await page.evaluate(() => {
         Object.keys(window.localStorage).filter((key) => /persist(ence)?\.security$/.test(key))

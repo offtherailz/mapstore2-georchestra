@@ -1,0 +1,8 @@
+# The real geOrchestra gateway in front of MapStore, to run the tests with the gateway login
+# (E2E_AUTH_MODE=gateway) as on a geOrchestra instance. Listens only on 127.0.0.1:8090.
+#   docker compose -p georpr825 -f <georchestra/docker>/docker-compose.yml \
+#     -f e2e/docker/compose.e2e.yml -f e2e/docker/compose.gateway.yml up -d --no-deps gateway
+services:
+  gateway:
+    ports:
+      - "127.0.0.1:8090:8080"

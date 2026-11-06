@@ -8,6 +8,7 @@
 
 import { request } from '@playwright/test';
 import { config } from '../config.js';
+import { isGatewayMode, gatewayState } from '../helpers/gateway.js';
 
 /** Resource categories handled by the homepage. */
 const CATEGORIES = ['MAP', 'DASHBOARD', 'GEOSTORY', 'CONTEXT'];
@@ -86,13 +87,14 @@ async function createGeoStoreClient({ username, password, baseURL } = {}) {
 
     // Accept is set per request, not on the context: GeoStore answers the id of a
     // created resource as text/plain and rejects a JSON-only Accept with 406.
-    const context = await request.newContext({
-        baseURL: restBaseUrl(baseURL),
-        // geOrchestra: the identity goes through gateway-stub.mjs, see helpers/auth.js
-        extraHTTPHeaders: {
-            'x-e2e-user': user === config.adminUser ? 'admin' : `${user}|ROLE_USER`
-        }
-    });
+    // geOrchestra: the identity goes through the gateway, real (session of the login form)
+    // or the stub (x-e2e-user header), see helpers/auth.js
+    const context = isGatewayMode()
+        ? await request.newContext({ baseURL: restBaseUrl(baseURL), storageState: await gatewayState(user, secret), ignoreHTTPSErrors: true })
+        : await request.newContext({
+            baseURL: restBaseUrl(baseURL),
+            extraHTTPHeaders: { 'x-e2e-user': user === config.adminUser ? 'admin' : `${user}|ROLE_USER` }
+        });
 
     async function expectOk(response, action) {
         if (!response.ok()) {
