@@ -103,8 +103,16 @@ def find(results, name, line):
     return [(before[-1] if before else tests[0])[1]]
 
 
+# Specs left out of the geOrchestra run: the feature belongs to another geOrchestra component.
+EXCLUDED_SPECS = {
+    'accounts.spec.js': 'non applicabile: utenti e gruppi gestiti dalla console geOrchestra e da LDAP',
+}
+
+
 def outcome(row, results):
     refs = parse_refs(row['test'])
+    if refs and all(name in EXCLUDED_SPECS for name, _ in refs):
+        return 'non applicabile', EXCLUDED_SPECS[refs[0][0]]
     if not refs:
         if row['tag'].startswith('E'):
             return 'non eseguito', 'servizi esterni: solo su DEV/qua'
