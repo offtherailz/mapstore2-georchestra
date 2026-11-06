@@ -106,6 +106,10 @@ def find(results, name, line):
 # Specs left out of the geOrchestra run: the feature belongs to another geOrchestra component.
 EXCLUDED_SPECS = {
     'accounts.spec.js': 'non applicabile: utenti e gruppi gestiti dalla console geOrchestra e da LDAP',
+    'auth.spec.js': 'non applicabile: login e logout fatti dal gateway geOrchestra',
+    'smoke.spec.js': 'non applicabile: login e logout fatti dal gateway geOrchestra',
+    'ldap.spec.js': 'non applicabile: autenticazione fatta dal gateway geOrchestra',
+    'oidc.spec.js': 'non applicabile: autenticazione fatta dal gateway geOrchestra',
 }
 
 

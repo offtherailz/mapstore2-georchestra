@@ -10,8 +10,10 @@ const baseURL = process.env.BASE_URL ?? 'http://localhost:8081/';
 
 export default defineConfig({
     testDir: path.join(__dirname, 'tests'),
-    // Users and groups are managed by the geOrchestra console and LDAP, not by MapStore.
-    testIgnore: ['**/accounts.spec.js'],
+    // Left out of the geOrchestra run, they test features of other geOrchestra components:
+    // users and groups (console and LDAP), sign in and sign out (gateway), the MapStore
+    // LDAP and OpenID Connect providers (authentication is done by the gateway).
+    testIgnore: ['**/accounts.spec.js', '**/auth.spec.js', '**/smoke.spec.js', '**/ldap.spec.js', '**/oidc.spec.js'],
     // Clears fixtures left behind by an interrupted run: suites must be re-runnable.
     globalSetup: path.join(__dirname, 'tests', 'globalSetup.js'),
     metadata: {
