@@ -21,15 +21,18 @@ ANSI = re.compile(r'\x1b\[[0-9;]*m')
 
 LABEL = {
     'passed': 'passato', 'flaky': 'passato (flaky)', 'failed': 'fallito', 'timedOut': 'fallito (timeout)',
-    'interrupted': 'interrotto', 'skipped': 'saltato'
+    'interrupted': 'interrotto', 'skipped': 'saltato',
+    # passed only with a 1280x1000 window: the geOrchestra header leaves little room at 720 px
+    'passed-tall': 'passato con finestra alta'
 }
 # from the worst to the best
-ORDER = ['fallito (timeout)', 'fallito', 'interrotto', 'passato (flaky)', 'passato', 'saltato']
+ORDER = ['fallito (timeout)', 'fallito', 'interrotto', 'passato con finestra alta', 'passato (flaky)', 'passato', 'saltato']
 
 NOT_APPLICABLE = [
     (re.compile(r'GeoStore create (user|group)'), 'non applicabile: utenti e gruppi sono in LDAP, in sola lettura'),
     (re.compile(r'mapstore-login-menu|btn-success|alert-danger'),
      'non applicabile: login dal gateway geOrchestra, non dal menu MapStore'),
+    (re.compile(r'mapstore-langselector'), 'non applicabile: in geOrchestra la lingua segue il browser, senza selettore'),
 ]
 
 
@@ -56,7 +59,7 @@ def read_results(path):
     """file:line -> (status, first error line, test title)"""
     data = json.load(open(path, encoding='utf8'))
     if 'suites' not in data:
-        return {key: (status, first_line(error), title) for key, (status, error, title) in data.items()}
+        return {key: (status, ANSI.sub('', error or ''), title) for key, (status, error, title) in data.items()}
     found = {}
 
     def walk(suite):
@@ -66,7 +69,7 @@ def read_results(path):
                 results = test.get('results', [])
                 last = results[-1] if results else {}
                 status = 'flaky' if test.get('status') == 'flaky' else last.get('status', 'skipped')
-                found[key] = (status, first_line((last.get('error') or {}).get('message', '')), spec['title'])
+                found[key] = (status, ANSI.sub('', (last.get('error') or {}).get('message', '')), spec['title'])
         for child in suite.get('suites', []):
             walk(child)
 
@@ -118,7 +121,7 @@ def outcome(row, results):
         for pattern, label in NOT_APPLICABLE:
             if pattern.search(error):
                 return 'non applicabile', label
-    return worst, error
+    return worst, first_line(error)
 
 
 def main():
