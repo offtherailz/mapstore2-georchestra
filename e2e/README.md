@@ -3,17 +3,24 @@
 The MapStore Playwright suites, run against mapstore2-georchestra, to check a release
 against the functional test plan (CucumberStudio "MS - Functional test").
 
-The specs in `tests/` are a copy of the MapStore E2E runner (`utility/e2e-test-runner` of
-the `e2e-playwright-suites` branch, commit in `RUNNER_REF`). Only the geOrchestra adapters
-differ from the original:
+The suites are the ones of the MapStore E2E test runner (`utility/e2e-test-runner` of
+MapStore2), copied into `.mapstore-runner` at the commit of `RUNNER_REF` and run unchanged.
+What geOrchestra does differently is in three places:
 
-- `tests/helpers/auth.js`: signing in sends the identity to the gateway stub instead of
-  using the MapStore login form.
-- `tests/helpers/navigation.js`: `#/` of the specs (the MapStore home page) opens `#/home`,
-  because `#/` is the default map in geOrchestra.
-- `tests/api/geostore.js`, `tests/api/extensions.js`: the API clients send the identity
-  header instead of Basic authentication; the `everyone` group is read from the user
-  details, because `usergroups/group/name/everyone` answers 500 with the LDAP group DAO.
+- `adapter.mjs` (the `E2E_ADAPTER` of the runner): signing in sends the identity to the
+  gateway stub, or uses the gateway login form, instead of the MapStore login form; the API
+  clients carry the same identity instead of Basic authentication; a visitor without access
+  is expected to be sent to the gateway login (`?login`); `unsupported` lists what the
+  geOrchestra build or datadir leaves out (accounts, MapStore login dialog and account menu,
+  language selector, About, footer, Map Views, properties panel for anonymous visitors, area
+  filter of the dashboard widgets), so the runner skips those tests or steps.
+- `playwright.config.js`: `#/` of the specs (the MapStore home page) opens `#/home`, because
+  `#/` is the default map in geOrchestra (`E2E_HOME_HASH`); the window is 1280x808
+  (`E2E_VIEWPORT`), so that below the geOrchestra header the map has the size the suites
+  expect.
+- `package.json`: the suites of other geOrchestra components are left out of the run:
+  users and groups (console and LDAP), sign in and sign out (gateway), the MapStore LDAP and
+  OpenID Connect providers.
 
 ## How it works
 
@@ -58,10 +65,31 @@ An existing database must be migrated first: see the release notes (GeoStore SQL
 ```bash
 cd e2e
 npm install
+npm run runner                     # copies the MapStore runner at the version of RUNNER_REF
 cp .env.example .env.local
 node gateway-stub.mjs &            # 127.0.0.1:8281
-bash scripts/run-all.sh            # all the specs, one worker
+bash scripts/run-all.sh            # the geOrchestra selection of the suites, one worker
 python3 scripts/c169-report.py <plan.md> reports/results.json reports/c169.md reports/c169.csv
+```
+
+Until the runner is published in the MapStore2 repository, `npm run runner` needs a local
+copy of it:
+
+```bash
+MAPSTORE_E2E_RUNNER=/path/to/MapStore2/utility/e2e-test-runner npm run runner
+```
+
+`npm test -- --suites maps,dashboard` runs only some suites; `npm run suites` lists them.
+
+### Reviewing a run scenario by scenario
+
+`E2E_TRACE=on E2E_VIDEO=on bash scripts/run-all.sh` records a video and a trace of every
+test. The review page puts each scenario of the functional test plan (the Cucumber feature
+files) next to the tests that cover it, with the steps they executed and their recordings:
+
+```bash
+npm run review -- --features <folder of the .feature files> \
+    --results georchestra=reports/results.json --out reports/review.html
 ```
 
 `DEFAULT_USER=admin PORT=8282 node gateway-stub.mjs` gives a second entry point where every
@@ -75,7 +103,7 @@ the tests on the left and turn on "Show browser" in the settings to see the brow
 
 ```bash
 npx playwright test -c playwright.demo.config.js --ui
-npx playwright test -c playwright.demo.config.js tests/maps.spec.js tests/timeline.spec.js
+npx playwright test -c playwright.demo.config.js .mapstore-runner/tests/maps.spec.js .mapstore-runner/tests/timeline.spec.js
 ```
 
 ## Without the gateway stub (real gateway, e.g. a development instance)
@@ -86,8 +114,7 @@ in `reports/.auth/` and used by the browser pages and the API clients. No stub i
 
 ```bash
 cp .env.gateway.example .env.dev.local      # fill BASE_URL, users and passwords
-set -a; . ./.env.dev.local; set +a
-npx playwright test tests/maps.spec.js tests/dashboard.spec.js
+E2E_ENV_FILE=.env.dev.local npm test -- --suites maps,dashboard
 ```
 
 On a shared instance:

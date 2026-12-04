@@ -1,5 +1,8 @@
 node_modules/
 reports/
+.mapstore-runner/
 .env.local
 docker/*.generated.*
 .env.*.local
+reports-*/
+*.log

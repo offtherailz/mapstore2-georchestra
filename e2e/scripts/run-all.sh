@@ -1,7 +1,7 @@
 #!/bin/bash
-# Runs every spec, one worker, and keeps the JSON results for the C169 report.
+# Runs the geOrchestra selection of the MapStore suites, one worker. The JSON results
+# (reports/results.json) feed the C169 report and the scenario review page.
 cd "$(dirname "$0")/.."
-set -a; . ./.env.local; set +a
-export PATH=$HOME/.nvm/versions/node/v24.10.0/bin:$PATH
-nice -n 10 npx playwright test "$@" > reports/run.log 2> reports/run.err
+mkdir -p reports
+nice -n 10 npm test -- "$@" > reports/run.log 2> reports/run.err
 echo "exit $?"

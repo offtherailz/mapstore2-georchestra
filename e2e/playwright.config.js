@@ -1,50 +1,19 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig, devices } from '@playwright/test';
-import { loadE2EEnv } from './loadEnv.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const { envFile, envName } = loadE2EEnv();
-const baseURL = process.env.BASE_URL ?? 'http://localhost:8081/';
+// The runner reads the environment when its modules are loaded: the environment file and
+// the geOrchestra adapter have to be chosen before.
+process.env.E2E_ENV_FILE = process.env.E2E_ENV_FILE ?? path.join(__dirname, `.env.${process.env.E2E_ENV ?? 'local'}`);
+process.env.E2E_ADAPTER = process.env.E2E_ADAPTER ?? path.join(__dirname, 'adapter.mjs');
+// In MapStore #/ is the home page. In geOrchestra #/ opens the default map and the home
+// page is #/home.
+process.env.E2E_HOME_HASH = process.env.E2E_HOME_HASH ?? '#/home';
+// The geOrchestra header takes 88 px above the MapStore top bar: a window that much taller
+// gives the map the size the suites expect (1280x638 px, MapStore in a 1280x720 window).
+process.env.E2E_VIEWPORT = process.env.E2E_VIEWPORT ?? '1280x808';
 
-export default defineConfig({
-    testDir: path.join(__dirname, 'tests'),
-    // Left out of the geOrchestra run, they test features of other geOrchestra components:
-    // users and groups (console and LDAP), sign in and sign out (gateway), the MapStore
-    // LDAP and OpenID Connect providers (authentication is done by the gateway).
-    testIgnore: ['**/accounts.spec.js', '**/auth.spec.js', '**/smoke.spec.js', '**/ldap.spec.js', '**/oidc.spec.js'],
-    // Clears fixtures left behind by an interrupted run: suites must be re-runnable.
-    globalSetup: path.join(__dirname, 'tests', 'globalSetup.js'),
-    metadata: {
-        envName,
-        envFile: envFile ?? 'process.env'
-    },
-    fullyParallel: false,
-    forbidOnly: !!process.env.CI,
-    retries: process.env.CI ? 2 : 0,
-    workers: process.env.CI ? 1 : 1,
-    reporter: [
-        ['html', { outputFolder: path.join(process.cwd(), 'reports', 'html'), open: 'never' }],
-        ['list'],
-        ['json', { outputFile: path.join(process.cwd(), 'reports', 'results.json') }]
-    ],
-    use: {
-        baseURL,
-        // MapStore follows the language of the browser and the suites assert English texts.
-        locale: 'en-US',
-        trace: 'on-first-retry',
-        screenshot: 'only-on-failure',
-        video: 'on-first-retry',
-        actionTimeout: 15000,
-        navigationTimeout: 30000
-    },
-    timeout: 60000,
-    outputDir: path.join(process.cwd(), 'reports', 'test-results'),
-    projects: [
-        {
-            name: 'chromium',
-            use: { ...devices['Desktop Chrome'] }
-        }
-    ]
-});
+const { default: runner } = await import('./.mapstore-runner/playwright.config.js');
+
+export default runner;

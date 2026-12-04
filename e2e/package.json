@@ -2,9 +2,12 @@
     "name": "mapstore2-georchestra-e2e",
     "private": true,
     "type": "module",
-    "description": "MapStore E2E suites run against mapstore2-georchestra, plus the geOrchestra specific tests",
+    "description": "MapStore E2E suites run against mapstore2-georchestra, on top of the MapStore E2E test runner",
     "scripts": {
-        "test": "playwright test"
+        "runner": "bash scripts/fetch-runner.sh",
+        "test": "node .mapstore-runner/bin/e2e-test-runner.js --suites-file .mapstore-runner/suites.json --config playwright.config.js --all --exclude accounts,auth,smoke,ldap,oidc",
+        "suites": "node .mapstore-runner/bin/e2e-test-runner.js --suites-file .mapstore-runner/suites.json --config playwright.config.js --list-suites",
+        "review": "node .mapstore-runner/scripts/scenario-report.mjs"
     },
     "devDependencies": {
         "@playwright/test": "1.64.1"
