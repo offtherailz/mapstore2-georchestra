@@ -64,13 +64,17 @@ An existing database must be migrated first: see the release notes (GeoStore SQL
 
 ```bash
 cd e2e
-npm install
-npm run runner                     # copies the MapStore runner at the version of RUNNER_REF
+npm run runner                     # copies the MapStore runner at RUNNER_REF and installs it
 cp .env.example .env.local
 node gateway-stub.mjs &            # 127.0.0.1:8281
 bash scripts/run-all.sh            # the geOrchestra selection of the suites, one worker
 python3 scripts/c169-report.py <plan.md> reports/results.json reports/c169.md reports/c169.csv
 ```
+
+The runner is a dependency of this package (`@mapstore/e2e-test-runner`, installed from
+the copy in `.mapstore-runner`), and Playwright comes with it: this package declares no
+Playwright of its own. `.npmrc` makes npm install the copy as a package instead of a
+link, so that the runner and the adapter load the same Playwright.
 
 Until the runner is published in the MapStore2 repository, `npm run runner` needs a local
 copy of it:
@@ -103,7 +107,7 @@ the tests on the left and turn on "Show browser" in the settings to see the brow
 
 ```bash
 npx playwright test -c playwright.demo.config.js --ui
-npx playwright test -c playwright.demo.config.js .mapstore-runner/tests/maps.spec.js .mapstore-runner/tests/timeline.spec.js
+npx playwright test -c playwright.demo.config.js node_modules/@mapstore/e2e-test-runner/tests/maps.spec.js node_modules/@mapstore/e2e-test-runner/tests/timeline.spec.js
 ```
 
 ## Without the gateway stub (real gateway, e.g. a development instance)

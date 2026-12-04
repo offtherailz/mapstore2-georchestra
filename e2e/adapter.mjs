@@ -22,8 +22,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, request } from '@playwright/test';
-import { config } from './.mapstore-runner/tests/config.js';
-import { openAppTarget } from './.mapstore-runner/tests/helpers/navigation.js';
+import { config } from '@mapstore/e2e-test-runner/tests/config.js';
+import { openAppTarget } from '@mapstore/e2e-test-runner/tests/helpers/navigation.js';
 
 const STATE_DIR = path.join(process.cwd(), 'reports', '.auth');
 const DETAILS_URL = `${config.baseURL}rest/geostore/users/user/details`;

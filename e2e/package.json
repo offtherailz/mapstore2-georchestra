@@ -5,11 +5,11 @@
     "description": "MapStore E2E suites run against mapstore2-georchestra, on top of the MapStore E2E test runner",
     "scripts": {
         "runner": "bash scripts/fetch-runner.sh",
-        "test": "node .mapstore-runner/bin/e2e-test-runner.js --suites-file .mapstore-runner/suites.json --config playwright.config.js --all --exclude accounts,auth,smoke,ldap,oidc,cog,tiles-3d",
-        "suites": "node .mapstore-runner/bin/e2e-test-runner.js --suites-file .mapstore-runner/suites.json --config playwright.config.js --list-suites",
-        "review": "node .mapstore-runner/scripts/scenario-report.mjs"
+        "test": "e2e-test-runner --suites-file node_modules/@mapstore/e2e-test-runner/suites.json --config playwright.config.js --all --exclude accounts,auth,smoke,ldap,oidc,cog,tiles-3d",
+        "suites": "e2e-test-runner --suites-file node_modules/@mapstore/e2e-test-runner/suites.json --config playwright.config.js --list-suites",
+        "review": "node node_modules/@mapstore/e2e-test-runner/scripts/scenario-report.mjs"
     },
-    "devDependencies": {
-        "@playwright/test": "1.65.1"
+    "dependencies": {
+        "@mapstore/e2e-test-runner": "file:.mapstore-runner"
     }
 }

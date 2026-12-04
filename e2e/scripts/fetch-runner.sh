@@ -25,3 +25,8 @@ else
     rm -rf "$TMP"
     echo "Runner $REF taken from $REPO"
 fi
+
+# The runner is installed as a package from this copy. npm keeps the installed copy of a
+# folder whose version did not change, so it is removed first.
+rm -rf node_modules/@mapstore/e2e-test-runner
+npm install --no-audit --no-fund

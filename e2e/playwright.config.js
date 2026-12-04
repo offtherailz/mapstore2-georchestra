@@ -14,6 +14,6 @@ process.env.E2E_HOME_HASH = process.env.E2E_HOME_HASH ?? '#/home';
 // gives the map the size the suites expect (1280x638 px, MapStore in a 1280x720 window).
 process.env.E2E_VIEWPORT = process.env.E2E_VIEWPORT ?? '1280x808';
 
-const { default: runner } = await import('./.mapstore-runner/playwright.config.js');
+const { default: runner } = await import('@mapstore/e2e-test-runner/playwright.config.js');
 
 export default runner;
